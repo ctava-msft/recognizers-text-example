@@ -9,6 +9,28 @@ class Program
     {
         Console.WriteLine("=== Recognizers-Text DateTime Extraction Demo ===");
         Console.WriteLine();
+        Console.WriteLine("Select demo mode:");
+        Console.WriteLine("1. Basic DateTime extraction examples");
+        Console.WriteLine("2. AI Search PublicationDate filter examples (RECOMMENDED)");
+        Console.WriteLine();
+        Console.Write("Enter choice (1 or 2, or press Enter for AI Search demo): ");
+        
+        var choice = Console.ReadLine();
+        Console.WriteLine();
+
+        if (choice == "1")
+        {
+            RunBasicDemo();
+        }
+        else
+        {
+            // Default to AI Search examples
+            AiSearchExamples.Run();
+        }
+    }
+
+    static void RunBasicDemo()
+    {
 
         var extractor = new DateTimeExtractor();
         var referenceDate = new DateTime(2026, 1, 28);

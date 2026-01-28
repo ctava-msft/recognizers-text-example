@@ -2,13 +2,29 @@
 
 A C# example demonstrating the use of Microsoft Recognizers-Text library for extracting structured date ranges and durations from natural language text.
 
+## Quick Reference
+
+### Natural Language → AI Search Filter Examples
+
+| User Query | AI Search Filter on PublicationDate |
+|------------|-------------------------------------|
+| "documents from this month" | `PublicationDate ge 2026-01-01T00:00:00Z and PublicationDate lt 2026-02-01T00:00:00Z` |
+| "last week's articles" | `PublicationDate ge 2026-01-19T00:00:00Z and PublicationDate lt 2026-01-26T00:00:00Z` |
+| "last 4 to 6 months" | `PublicationDate ge 2025-07-28T00:00:00Z and PublicationDate le 2026-01-28T00:00:00Z` |
+| "last quarter publications" | `PublicationDate ge 2025-10-01T00:00:00Z and PublicationDate lt 2026-01-01T00:00:00Z` |
+| "past 6 to 8 quarters" | `PublicationDate ge 2024-01-28T00:00:00Z and PublicationDate le 2026-01-28T00:00:00Z` |
+
 ## Overview
 
 This project showcases how to:
+- **Translate natural language date queries to AI Search filters** on the PublicationDate field
 - Extract date ranges from phrases like "this month", "next week", "last quarter"
 - Extract durations from phrases like "3 hours", "6 months", "2 quarters"
 - Handle complex duration ranges like "last 4 to 6 months" or "6 to 8 quarters"
 - Convert relative dates to absolute timestamps for database queries
+- Generate OData filter syntax for Azure AI Search
+
+**NEW**: Includes `AiSearchFilterBuilder` class for generating production-ready AI Search filters!
 
 ## Project Structure
 
@@ -55,6 +71,8 @@ dotnet build
 dotnet run --project src/RecognizersTextExample/RecognizersTextExample.csproj
 ```
 
+Choose option 2 for the **AI Search PublicationDate filter examples** (recommended) or option 1 for basic extraction examples.
+
 ### Run Unit Tests
 
 ```powershell
@@ -68,6 +86,32 @@ dotnet test --collect:"XPlat Code Coverage"
 ```
 
 ## Usage Examples
+
+### AI Search Integration (NEW)
+
+```csharp
+using RecognizersTextExample.Services;
+using Azure.Search.Documents;
+
+// Setup
+var extractor = new DateTimeExtractor();
+var filterBuilder = new AiSearchFilterBuilder("PublicationDate");
+var referenceDate = DateTime.UtcNow;
+
+// User query: "Show me documents from last 4 to 6 months"
+var window = extractor.ExtractDurationRange("last 4 to 6 months", referenceDate);
+var filter = filterBuilder.BuildFilter(window);
+
+// Use in Azure AI Search
+var searchOptions = new SearchOptions
+{
+    Filter = filter  // "PublicationDate ge 2025-07-28T00:00:00Z and PublicationDate le 2026-01-28T00:00:00Z"
+};
+
+var results = await searchClient.SearchAsync<Document>("machine learning", searchOptions);
+```
+
+See [AI_SEARCH_INTEGRATION.md](AI_SEARCH_INTEGRATION.md) for comprehensive examples and patterns.
 
 ### Extract Date Ranges
 
@@ -99,12 +143,23 @@ var result = extractor.ExtractDurationRange("last 4 to 6 months", referenceDate)
 ### Use with AI Search Filters
 
 ```csharp
-var result = extractor.ExtractDurationRange("last 4 to 6 months", referenceDate);
+var extractor = new DateTimeExtractor();
+var filterBuilder = new AiSearchFilterBuilder("PublicationDate");
+var result = extractor.ExtractDurationRange("last 4 to 6 months", DateTime.UtcNow);
 
-// Convert to OData filter
-var filter = $"publishedDate ge {result.MinStart:yyyy-MM-dd} and publishedDate le {result.End:yyyy-MM-dd}";
-// Result: "publishedDate ge 2025-07-28 and publishedDate le 2026-01-28"
+// Generate OData filter
+var filter = filterBuilder.BuildFilter(result);
+// Result: "PublicationDate ge 2025-07-28T00:00:00Z and PublicationDate le 2026-01-28T00:00:00Z"
+
+// Combine with other filters
+var typeFilter = "Type eq 'Article'";
+var combined = filterBuilder.CombineFiltersAnd(filter, typeFilter);
+
+// Use with Azure.Search.Documents
+var searchOptions = new SearchOptions { Filter = combined };
 ```
+
+**See [AI_SEARCH_INTEGRATION.md](AI_SEARCH_INTEGRATION.md) for complete integration guide with 12+ real-world examples!**
 
 ## Key Features
 
